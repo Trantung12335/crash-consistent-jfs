@@ -14,6 +14,7 @@ PROGS   := $(patsubst src/%.c,build/%,$(wildcard $(addprefix src/,$(addsuffix .c
 TESTS   := $(patsubst tests/%.c,build/%,$(wildcard tests/test_*.c))
 
 .PHONY: all test crash experiments clean
+.SECONDARY:
 
 all: $(PROGS) $(TESTS)
 
