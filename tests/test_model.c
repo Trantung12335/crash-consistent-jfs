@@ -94,24 +94,40 @@ static void test_model_rename_moves_subtree(void) {
     model_free(m);
 }
 
-static void put(struct canon *c, const char *p, uint32_t size, uint32_t c0, uint32_t c1) {
+/* one file entry whose content is `size` bytes: bytes [0,cut) = a, rest = b */
+static void put(struct canon *c, const char *p, uint32_t size, uint32_t cut, uint8_t a, uint8_t b) {
     c->e = realloc(c->e, sizeof *c->e * (size_t)(c->n + 1));
+    c->cap = c->n + 1;
     struct centry *e = &c->e[c->n++];
     memset(e, 0, sizeof *e);
-    strcpy(e->path, p); e->type = T_FILE; e->size = size; e->nblk = 2; e->crc[0] = c0; e->crc[1] = c1;
+    strcpy(e->path, p); e->type = T_FILE; e->size = size;
+    e->data = malloc(size);
+    for (uint32_t i = 0; i < size; i++) e->data[i] = i < cut ? a : b;
+    canon_finish_entry(e);
 }
 
 static void test_relaxed_compare_allows_old_or_new_blocks_only(void) {
     struct canon old = {0}, nw = {0}, got = {0}, bad = {0};
-    put(&old, "/f", 2048, 1, 2);
-    put(&nw, "/f", 2048, 10, 20);
-    put(&got, "/f", 2048, 10, 2);     /* first block new, second old: allowed */
-    put(&bad, "/f", 2048, 99, 2);     /* garbage block: not allowed */
+    put(&old, "/f", 2048, 2048, 1, 1);
+    put(&nw, "/f", 2048, 2048, 2, 2);
+    put(&got, "/f", 2048, 1024, 2, 1);   /* first block new, second old: allowed */
+    put(&bad, "/f", 2048, 1024, 9, 1);   /* garbage block: not allowed */
     CHECK(canon_eq_relaxed(&got, &old, &nw));
     CHECK(!canon_eq_relaxed(&bad, &old, &nw));
     CHECK(!canon_eq(&got, &nw));
     CHECK(canon_eq(&nw, &nw));
     canon_free(&old); canon_free(&nw); canon_free(&got); canon_free(&bad);
+}
+
+static void test_relaxed_compare_overwrite_that_also_extends(void) {
+    /* old: 1500 bytes of 1. op: write at 1100, 1400 bytes of 2 -> new size 2500.
+     * metadata mode, crash before commit: size is still 1500 but bytes 1100..1499 may be new. */
+    struct canon old = {0}, nw = {0}, got = {0};
+    put(&old, "/f", 1500, 1500, 1, 1);
+    put(&nw, "/f", 2500, 1100, 1, 2);
+    put(&got, "/f", 1500, 1100, 1, 2);
+    CHECK(canon_eq_relaxed(&got, &old, &nw));
+    canon_free(&old); canon_free(&nw); canon_free(&got);
 }
 
 int main(void) {
@@ -121,5 +137,6 @@ int main(void) {
     RUN(test_workload_parse);
     RUN(test_model_rename_moves_subtree);
     RUN(test_relaxed_compare_allows_old_or_new_blocks_only);
+    RUN(test_relaxed_compare_overwrite_that_also_extends);
     TEST_EXIT();
 }

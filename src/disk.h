@@ -36,6 +36,9 @@ struct disk {
     const char *cur_op;         /* label for traces (set by upper layers) */
     long cur_txn;
     region_fn region;           /* names the region of a block in traces */
+    int log_writes;             /* record the block number of every write in wlog */
+    uint32_t *wlog;             /* wlog[k] = block of write number k+1 */
+    size_t wlog_n, wlog_cap;
     const void *region_ctx;
 };
 

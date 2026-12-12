@@ -140,6 +140,21 @@ static void test_cache_crash_is_deterministic_and_respects_flush(void) {
     unlink(p1); unlink(p2);
 }
 
+static void test_write_log_records_block_of_each_write(void) {
+    const char *p = tpath("d8.img");
+    struct fault_cfg f; fault_default(&f);
+    struct disk d; uint8_t b[BS]; fill(b, 1);
+    disk_create(p, 256, 1);
+    disk_open(&d, p, &f);
+    d.log_writes = 1;
+    disk_write(&d, 9, b); disk_write(&d, 3, b); disk_write(&d, 9, b);
+    CHECK_EQ(d.wlog_n, 3);
+    CHECK_EQ(d.wlog[0], 9); CHECK_EQ(d.wlog[1], 3); CHECK_EQ(d.wlog[2], 9);
+    disk_close(&d);
+    CHECK(d.wlog == NULL);
+    unlink(p);
+}
+
 int main(void) {
     RUN(test_crc32_known_vector);
     RUN(test_create_refuses_existing_without_force);
@@ -149,5 +164,6 @@ int main(void) {
     RUN(test_torn_write_keeps_only_first_sector);
     RUN(test_cache_mode_reads_see_unflushed_writes);
     RUN(test_cache_crash_is_deterministic_and_respects_flush);
+    RUN(test_write_log_records_block_of_each_write);
     TEST_EXIT();
 }

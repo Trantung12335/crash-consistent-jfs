@@ -98,6 +98,15 @@ int disk_write(struct disk *d, uint32_t b, const void *buf) {
     if (d->f.crash_after >= 0 && (long)(d->nwrites + 1) > d->f.crash_after) crash_now(d, b, buf);
     d->nwrites++;
     d->bytes_written += BS;
+    if (d->log_writes) {
+        if (d->wlog_n == d->wlog_cap) {
+            size_t nc = d->wlog_cap ? d->wlog_cap * 2 : 256;
+            uint32_t *nw = realloc(d->wlog, nc * sizeof *nw);
+            if (!nw) return -ENOMEM;
+            d->wlog = nw; d->wlog_cap = nc;
+        }
+        d->wlog[d->wlog_n++] = b;
+    }
     disk_event(d, "write", b);
     if (!d->f.cache) return raw_write(d, b, buf, BS);
     if (d->npend == d->cappend) {
@@ -136,6 +145,8 @@ void disk_close(struct disk *d) {
     for (size_t i = 0; i < d->npend; i++) raw_write(d, d->pend[i].block, d->pend[i].data, BS);
     free(d->pend);
     d->pend = NULL; d->npend = d->cappend = 0;
+    free(d->wlog);                /* callers that need it take the pointer and set wlog = NULL first */
+    d->wlog = NULL; d->wlog_n = d->wlog_cap = 0;
     if (d->f.trace) fflush(d->f.trace);
     close(d->fd);
     d->fd = -1;

@@ -15,19 +15,29 @@ static struct centry *push(struct canon *c) {
     return e;
 }
 
-static void fill_crcs(struct centry *e, const uint8_t *data) {
+void canon_finish_entry(struct centry *e) {
     e->nblk = (e->size + BS - 1) / BS;
     for (uint32_t k = 0; k < e->nblk && k < NDIRECT + NINDIRECT; k++) {
         uint32_t end = (k + 1) * BS < e->size ? (k + 1) * BS : e->size;
-        e->crc[k] = crc32(data + k * BS, end - k * BS);
+        e->crc[k] = crc32(e->data + k * BS, end - k * BS);
     }
+}
+
+static void set_data(struct centry *e, const uint8_t *src) {
+    e->data = malloc(e->size ? e->size : 1);
+    if (e->size) memcpy(e->data, src, e->size);
+    canon_finish_entry(e);
 }
 
 static int cmp_entry(const void *a, const void *b) {
     return strcmp(((const struct centry *)a)->path, ((const struct centry *)b)->path);
 }
 
-void canon_free(struct canon *c) { free(c->e); memset(c, 0, sizeof *c); }
+void canon_free(struct canon *c) {
+    for (int i = 0; i < c->n; i++) free(c->e[i].data);
+    free(c->e);
+    memset(c, 0, sizeof *c);
+}
 
 struct kid { char name[NAME_MAX_LEN + 1]; int type; };
 struct kids { struct kid k[NINODES]; int n; };
@@ -57,7 +67,7 @@ static int walk_fs(struct fs *fs, const char *dir, struct canon *c, uint8_t *buf
         e->size = st.size;
         int got = fs_read(fs, path, 0, buf, st.size);
         if (got < 0 || (uint32_t)got != st.size) { r = got < 0 ? got : -EIO; break; }
-        fill_crcs(e, buf);
+        set_data(e, buf);
     }
     free(ks);
     return r;
@@ -79,7 +89,7 @@ void canon_model(const struct model *m, struct canon *c) {
         snprintf(e->path, sizeof e->path, "%s", m->n[i].path);
         e->type = m->n[i].type;
         e->size = m->n[i].size;
-        if (e->type == T_FILE) fill_crcs(e, m->n[i].data);
+        if (e->type == T_FILE) set_data(e, m->n[i].data);
     }
     qsort(c->e, (size_t)c->n, sizeof *c->e, cmp_entry);
 }
@@ -90,6 +100,8 @@ static int same_shape(const struct canon *a, const struct canon *b) {
         if (strcmp(a->e[i].path, b->e[i].path) || a->e[i].type != b->e[i].type || a->e[i].size != b->e[i].size) return 0;
     return 1;
 }
+
+int canon_same_shape(const struct canon *a, const struct canon *b) { return same_shape(a, b); }
 
 int canon_eq(const struct canon *a, const struct canon *b) {
     if (!same_shape(a, b)) return 0;
@@ -103,11 +115,9 @@ static const struct centry *find(const struct canon *c, const char *path) {
     return NULL;
 }
 
-static int block_from(const struct centry *e, uint32_t k, uint32_t crc, uint32_t size) {
-    /* only comparable when the block covers the same byte range in both */
-    if (!e || k >= e->nblk) return 0;
-    uint32_t a = (k + 1) * BS < size ? (k + 1) * BS : size, b = (k + 1) * BS < e->size ? (k + 1) * BS : e->size;
-    return a == b && e->crc[k] == crc;
+/* Do bytes [a,b) of g equal the same bytes of e? (only if e has all of them) */
+static int range_from(const struct centry *e, const struct centry *g, uint32_t a, uint32_t b) {
+    return e && e->type == T_FILE && e->size >= b && memcmp(e->data + a, g->data + a, b - a) == 0;
 }
 
 int canon_eq_relaxed(const struct canon *got, const struct canon *old, const struct canon *new_) {
@@ -116,8 +126,10 @@ int canon_eq_relaxed(const struct canon *got, const struct canon *old, const str
         const struct centry *g = &got->e[i];
         if (g->type != T_FILE) continue;
         const struct centry *o = find(old, g->path), *n = find(new_, g->path);
-        for (uint32_t k = 0; k < g->nblk; k++)
-            if (!block_from(o, k, g->crc[k], g->size) && !block_from(n, k, g->crc[k], g->size)) return 0;
+        for (uint32_t a = 0; a < g->size; a += SECTOR) {
+            uint32_t b = a + SECTOR < g->size ? a + SECTOR : g->size;
+            if (!range_from(o, g, a, b) && !range_from(n, g, a, b)) return 0;
+        }
     }
     return 1;
 }

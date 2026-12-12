@@ -8,10 +8,11 @@ static struct fs F;   /* struct fs is large; keep it off the stack */
 
 /* In a child: mount, put `nmeta` metadata blocks (value 0x5A) into one transaction, commit.
  * Crash injection per `crash_after`. Returns the child's exit code. */
+static int torn_mode;
 static int child_txn(const char *img, long crash_after, int nmeta, int ndata) {
     pid_t p = fork();
     if (p == 0) {
-        struct fault_cfg f; fault_default(&f); f.crash_after = crash_after;
+        struct fault_cfg f; fault_default(&f); f.crash_after = crash_after; f.torn = torn_mode;
         if (fs_mount(&F, img, &f, 1)) _exit(2);
         uint8_t b[BS];
         tx_begin(&F, "test");
@@ -207,6 +208,21 @@ static void test_none_mode_writes_home_in_block_order(void) {
     unlink(p);
 }
 
+static void test_torn_commit_write_is_still_a_complete_commit(void) {
+    /* The commit record (16 bytes) lies in the first sector, so a torn commit write (first
+     * sector only) still commits. This is why assumption A1 (sector atomicity) is enough. */
+    const char *p = tpath("j12.img");
+    fs_mkfs(p, 2048, JM_DATA, 1);
+    torn_mode = 1;
+    CHECK_EQ(child_txn(p, 2, 1, 0), CRASH_EXIT_CODE);   /* write 3 (commit) is torn */
+    torn_mode = 0;
+    struct fault_cfg f; fault_default(&f);
+    CHECK_EQ(fs_mount(&F, p, &f, 1), 0);
+    CHECK_EQ(F.recovered, JR_REPLAYED);
+    fs_unmount(&F);
+    unlink(p);
+}
+
 int main(void) {
     RUN(test_mkfs_geometry_bounds);
     RUN(test_mount_of_clean_image_writes_nothing);
@@ -219,5 +235,6 @@ int main(void) {
     RUN(test_corrupt_superblock_refuses_mount);
     RUN(test_oversized_txn_is_rejected_before_any_write);
     RUN(test_none_mode_writes_home_in_block_order);
+    RUN(test_torn_commit_write_is_still_a_complete_commit);
     TEST_EXIT();
 }
