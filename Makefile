@@ -32,7 +32,8 @@ build/%: src/%.c $(LIBOBJ) | build
 
 # Run every unit / functional / negative test. Fails on the first failing binary.
 test: all
-	@set -e; for t in $(TESTS); do echo "== $$t"; ./$$t; done; echo "ALL TESTS PASSED"
+	@set -e; for t in $(TESTS); do echo "== $$t"; ./$$t; done; \
+	for t in tests/test_*.sh; do echo "== $$t"; bash $$t; done; echo "ALL TESTS PASSED"
 
 # Bounded crash matrix (see scripts/experiments.sh for the full set)
 crash: all
