@@ -19,19 +19,22 @@ TESTS   := $(patsubst tests/%.c,build/%,$(wildcard tests/test_*.c))
 all: $(PROGS) $(TESTS)
 
 build:
-	mkdir -p build build/tmp
+	mkdir -p build
+
+build/tmp: | build
+	mkdir -p build/tmp
 
 build/%.o: src/%.c $(HEADERS) | build
 	$(CC) $(CFLAGS) -c $< -o $@
 
-build/test_%: tests/test_%.c tests/test.h $(LIBOBJ) | build
+build/test_%: tests/test_%.c tests/test.h $(LIBOBJ) | build/tmp
 	$(CC) $(CFLAGS) $< $(LIBOBJ) -o $@ $(LDLIBS)
 
 build/%: src/%.c $(LIBOBJ) | build
 	$(CC) $(CFLAGS) $< $(LIBOBJ) -o $@ $(LDLIBS)
 
 # Run every unit / functional / negative test. Fails on the first failing binary.
-test: all
+test: all | build/tmp
 	@set -e; for t in $(TESTS); do echo "== $$t"; ./$$t; done; \
 	for t in tests/test_*.sh; do echo "== $$t"; bash $$t; done; echo "ALL TESTS PASSED"
 

@@ -37,7 +37,7 @@ Already have gcc/make/python3? `scripts/setup.sh --no-install`.
 J=build/jfs; IMG=work/disk.img; mkdir -p work
 $J mkfs $IMG --blocks 2048 --mode data        # modes: none | metadata | data
 $J mkdir $IMG /docs
-echo "hello" | $J write $IMG /docs/a.txt 0    # data from stdin (max 32 KiB per call)
+echo "hello" | $J write $IMG /docs/a.txt 0    # stdin, max 32 KiB; a missing file is created first (own transaction)
 echo "more"  | $J append $IMG /docs/a.txt
 $J cat $IMG /docs/a.txt ; $J ls $IMG /docs ; $J stat $IMG /docs/a.txt
 $J mv $IMG /docs/a.txt /a.txt ; $J rm $IMG /a.txt ; $J rmdir $IMG /docs
