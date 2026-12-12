@@ -1,7 +1,7 @@
-date: 2026-12-12T17:54:43Z
+date: 2026-12-12T18:01:39Z
 kernel: Linux 6.18.58.1-microsoft-standard-WSL2 x86_64
 gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 cpu: AMD Ryzen 7 7840HS w/ Radeon 780M Graphics
 cores: 16
-work dir: /tmp/jfs-work-1000 (ext4)
-git: 17592ce
+work dir: /tmp/jfs-clean/work (ext4)
+git: 1be5026

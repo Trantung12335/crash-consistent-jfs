@@ -1,0 +1,44 @@
+=================== mode: none ===================
+--- append 3000 bytes to /docs/a, power failure after low-level write 1
+exit code 77 (77 = injected crash)
+--- trace of the interrupted operation:
+{"seq":1,"ev":"write","block":130,"region":"bbitmap","op":"append","txn":1}
+{"seq":1,"ev":"crash","block":131,"region":"itable","op":"append","txn":1,"torn":0,"cache_kept":0,"cache_lost":0}
+--- recovery (mount):
+jfs: writes=0 flushes=0 bytes=0 txns=0
+{"recovered":"none","seq":1,"writes":0}
+--- fsck after recovery:
+{"ok":false,"nviol":3,"files":1,"dirs":2,"used_blocks":5,"free_blocks":880,"violations":[{"inv":"I2","msg":"block 141 marked used but unreferenced (leak)"},{"inv":"I2","msg":"block 142 marked used but unreferenced (leak)"},{"inv":"I2","msg":"block 143 marked used but unreferenced (leak)"}]}
+--- state snapshot:
+superblock: blocks=1024 journal=1+128 ibitmap=129 bbitmap=130+1 itable=131+8 data=139.. mode=none
+journal: seq=1 log=empty
+inode bitmap used: 0-3
+block bitmap used: 0-143
+inode 3: file size=0 blocks=[] indirect=0
+
+=================== mode: data ===================
+--- append 3000 bytes to /docs/a, power failure after low-level write 1
+exit code 77 (77 = injected crash)
+--- trace of the interrupted operation:
+{"seq":1,"ev":"write","block":2,"region":"jlog","op":"append","txn":3}
+{"seq":1,"ev":"crash","block":3,"region":"jlog","op":"append","txn":3,"torn":0,"cache_kept":0,"cache_lost":0}
+--- recovery (mount):
+jfs: writes=1 flushes=1 bytes=1024 txns=0
+{"recovered":"discarded","seq":4,"writes":1}
+--- fsck after recovery:
+{"ok":true,"nviol":0,"files":1,"dirs":2,"used_blocks":2,"free_blocks":883,"violations":[]}
+--- state snapshot:
+superblock: blocks=1024 journal=1+128 ibitmap=129 bbitmap=130+1 itable=131+8 data=139.. mode=data
+journal: seq=4 log=empty
+inode bitmap used: 0-3
+block bitmap used: 0-140
+inode 3: file size=0 blocks=[] indirect=0
+
+=================== silent data loss (mode none, crash after write 2) ===================
+fsck says:
+{"ok":true,"nviol":0,"files":1,"dirs":1,"used_blocks":4,"free_blocks":881,"violations":[]}
+but the file has size 3000 and its first bytes are:
+jfs: writes=0 flushes=0 bytes=0 txns=0
+0000000  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0  \0
+0000020
+(zeros, not 'A': the inode was written before the data blocks; fsck cannot see this, the model oracle can)
