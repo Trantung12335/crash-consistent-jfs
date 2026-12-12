@@ -1,0 +1,14 @@
+{"seq":0,"ev":"txn_begin","block":-1,"region":"-","op":"mkdir","txn":1}
+{"seq":1,"ev":"write","block":2,"region":"jlog","op":"mkdir","txn":1}
+{"seq":2,"ev":"write","block":3,"region":"jlog","op":"mkdir","txn":1}
+{"seq":3,"ev":"write","block":4,"region":"jlog","op":"mkdir","txn":1}
+{"seq":4,"ev":"write","block":5,"region":"jlog","op":"mkdir","txn":1}
+{"seq":5,"ev":"write","block":6,"region":"jlog","op":"mkdir","txn":1}
+{"seq":6,"ev":"write","block":7,"region":"jlog","op":"mkdir","txn":1}
+{"seq":6,"ev":"commit","block":7,"region":"jlog","op":"mkdir","txn":1}
+{"seq":7,"ev":"write","block":129,"region":"ibitmap","op":"mkdir","txn":1}
+{"seq":8,"ev":"write","block":130,"region":"bbitmap","op":"mkdir","txn":1}
+{"seq":9,"ev":"write","block":131,"region":"itable","op":"mkdir","txn":1}
+{"seq":10,"ev":"write","block":139,"region":"data","op":"mkdir","txn":1}
+{"seq":10,"ev":"checkpoint","block":-1,"region":"-","op":"mkdir","txn":1}
+{"seq":10,"ev":"crash","block":1,"region":"jsb","op":"mkdir","txn":1,"torn":0,"cache_kept":6,"cache_lost":4}

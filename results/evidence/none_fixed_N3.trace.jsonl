@@ -1,0 +1,5 @@
+{"seq":0,"ev":"txn_begin","block":-1,"region":"-","op":"mkdir","txn":1}
+{"seq":1,"ev":"write","block":129,"region":"ibitmap","op":"mkdir","txn":1}
+{"seq":2,"ev":"write","block":130,"region":"bbitmap","op":"mkdir","txn":1}
+{"seq":3,"ev":"write","block":131,"region":"itable","op":"mkdir","txn":1}
+{"seq":3,"ev":"crash","block":139,"region":"data","op":"mkdir","txn":1,"torn":0,"cache_kept":0,"cache_lost":0}
