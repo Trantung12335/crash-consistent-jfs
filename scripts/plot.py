@@ -93,42 +93,56 @@ def grouped_bars(fname, title, ylabel, groups, data, err=None):
                 body += f'<line x1="{cx}" x2="{cx}" y1="{y-e}" y2="{y+e}" stroke="{TEXT}" stroke-width="1.5"/>'
                 y -= e
             body += f'<text x="{x+bw/2}" y="{y-5}" font-size="11" text-anchor="middle" fill="{TEXT}">{fmt(v)}</text>'
-        body += f'<text x="{L+gi*gw+gw/2}" y="{T+ph+20}" font-size="12" text-anchor="middle" fill="{TEXT}">{escape(g)}</text>'
+        body += f'<text x="{L+gi*gw+gw/2}" y="{T+ph+20}" font-size="12" text-anchor="middle" fill="{TEXT}">{escape(WORKLOAD.get(g, g))}</text>'
     body += f'<line x1="{L}" x2="{L+pw}" y1="{T+ph}" y2="{T+ph}" stroke="{TEXT2}" stroke-width="1"/>'
     open(os.path.join(OUT, fname), "w").write(svg(W, H, body, title))
 
 
+FAULT = {"-": "no fault", "cache": "volatile cache", "torn": "torn writes",
+         "recovery-crash": "crash inside recovery", "cache no-barrier": "cache, NO flush barrier"}
+GOOD, BAD = "#1a7f37", "#cf222e"   # status colors: pass / fail (never used for series)
+WORKLOAD = {"bulk8192": "bulk 8 KiB appends", "random": "random small writes"}
+
+
 def crash_chart():
+    """Share of crash points that FAILED, per mode and fault type. 0 = the journal held."""
     cs = rows("crash_summary.csv")
     if not cs:
         return
     agg = defaultdict(lambda: [0, 0])
-    order = []
     for r in cs:
         k = (r["mode"], r["flags"])
-        if k not in agg:
-            order.append(k)
-        agg[k][0] += int(r["points"]); agg[k][1] += int(r["pass"])
-    order.sort(key=lambda k: (MODES.index(k[0]), k[1]))
-    W, rowh, L, T = 720, 26, 230, 56
-    H = T + rowh * len(order) + 40
-    pw = W - L - 150
-    body = legend(16, 44, MODES)
+        agg[k][0] += int(r["points"]); agg[k][1] += int(r["fail"])
+    fl = list(FAULT)
+
+    def key(k):
+        group = 0 if k[0] == "none" else (2 if "no-barrier" in k[1] else 1)
+        return (group, fl.index(k[1]) if k[1] in fl else 99, MODES.index(k[0]))
+    order = sorted(agg, key=key)
+    W, rowh, L, T = 760, 28, 250, 60
+    H = T + rowh * len(order) + 44
+    pw = W - L - 190
+    body = (f'<text x="16" y="44" font-size="12" fill="{TEXT2}">Each row = every crash point of its '
+            f'workloads. Green = 0 failures. Red = failed (expected: no journal, or no flush barrier).</text>')
     for i in range(5):
         x = L + pw * i / 4
         body += f'<line x1="{x}" x2="{x}" y1="{T}" y2="{T+rowh*len(order)}" stroke="{GRID}"/>'
         body += f'<text x="{x}" y="{T+rowh*len(order)+16}" font-size="11" text-anchor="middle" fill="{TEXT2}">{25*i}%</text>'
     for i, k in enumerate(order):
-        pts, ok = agg[k]
-        pct = 100.0 * ok / pts if pts else 0
-        y = T + i * rowh + 4
-        label = f"{k[0]}  {'' if k[1] == '-' else k[1]}"
+        pts, bad = agg[k]
+        pct = 100.0 * bad / pts if pts else 0
+        y = T + i * rowh + 5
+        label = f"{k[0]} · {FAULT.get(k[1], k[1])}"
         body += f'<text x="{L-8}" y="{y+13}" font-size="12" text-anchor="end" fill="{TEXT}">{escape(label)}</text>'
-        w = pw * pct / 100
-        body += f'<path d="{bar_path(L, y, max(w, 0.5), rowh-8, vertical=False)}" fill="{COLOR[k[0]]}"><title>{escape(label)}: {ok}/{pts} consistent</title></path>'
-        body += f'<text x="{L+w+6}" y="{y+13}" font-size="11" fill="{TEXT}">{pct:.1f}% ({ok}/{pts})</text>'
-    body += f'<text x="{L+pw/2}" y="{H-6}" font-size="11" text-anchor="middle" fill="{TEXT2}">crash points where recovery gives the expected state and fsck is clean</text>'
-    open(os.path.join(OUT, "crash_consistency.svg"), "w").write(svg(W, H, body, "Crash consistency by journal mode and fault type"))
+        if bad:
+            w = pw * pct / 100
+            body += f'<path d="{bar_path(L, y, w, rowh-10, vertical=False)}" fill="{BAD}"><title>{escape(label)}: {bad} of {pts} failed</title></path>'
+            body += f'<text x="{L+w+6}" y="{y+13}" font-size="12" font-weight="600" fill="{TEXT}">{pct:.0f}% failed ({bad} of {pts})</text>'
+        else:
+            body += f'<circle cx="{L+5}" cy="{y+9}" r="5" fill="{GOOD}"><title>{escape(label)}: 0 of {pts} failed</title></circle>'
+            body += f'<text x="{L+16}" y="{y+13}" font-size="12" fill="{TEXT}">0 failed (of {pts:,})</text>'
+    body += f'<text x="{L+pw/2}" y="{H-8}" font-size="11" text-anchor="middle" fill="{TEXT2}">crash points where fsck or the oracle found an error</text>'
+    open(os.path.join(OUT, "crash_consistency.svg"), "w").write(svg(W, H, body, "Crash points that failed, by journal mode and fault type"))
 
 
 def bench_charts():

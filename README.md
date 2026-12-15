@@ -24,7 +24,9 @@ Cost (stretch goal, 8 KiB appends): write amplification 1.39 (`none`) · 2.16 (`
 
 ![crash consistency](results/charts/crash_consistency.svg)
 
-All numbers come from `scripts/run_all.sh`. The raw data is in [`results/`](results/).
+**Easiest way to see the results:** [`results/README.md`](results/README.md) — every result
+in plain words, with the charts. All numbers come from `scripts/run_all.sh`; the raw data is in
+[`results/`](results/).
 
 ## Documents
 
@@ -34,6 +36,7 @@ All numbers come from `scripts/run_all.sh`. The raw data is in [`results/`](resu
 | [`docs/defense-guide.md`](docs/defense-guide.md) | oral-defense study guide: user/kernel boundary, resource management, failure invariant |
 | [`docs/presentation/Slides_Project9_Journaling_FS.pptx`](docs/presentation/Slides_Project9_Journaling_FS.pptx) | 19 editable slides with speaker notes |
 | [`docs/presentation/Presentation_Script_Project9.docx`](docs/presentation/Presentation_Script_Project9.docx) | speaker script for 5 speakers + defense Q&A |
+| [`results/README.md`](results/README.md) | **results at a glance**: plain words + charts, generated |
 | [`results/summary.md`](results/summary.md) | all result tables, generated |
 | [`results/baseline_demo.txt`](results/baseline_demo.txt) | output of the baseline-failure demo |
 
@@ -134,7 +137,7 @@ src/      disk.c (block device + fault injection + trace)  journal.c (WAL + reco
           jfs.c  crashtest.c  bench.c (programs)
 tests/    test_*.c (C tests), test_cli.sh
 scripts/  setup, run_all, experiments, crash_matrix, baseline_demo, clean, plot.py, summarize.py
-results/  generated: crash_summary.csv, crash_points.csv, sweep_summary.csv, bench.csv,
+results/  generated: README.md (results page), crash_summary.csv, crash_points.csv, sweep_summary.csv, bench.csv,
           recovery.csv, evidence/*.trace.jsonl, charts/*.svg, summary.md, environment.txt
 docs/     report.md, defense-guide.md, presentation/ (slides + script),
           superpowers/ (design spec and implementation plan)

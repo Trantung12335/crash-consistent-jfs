@@ -72,3 +72,4 @@ done
 echo "== 6. charts"
 python3 "$ROOT/scripts/plot.py" "$RESULTS" || echo "  (chart step skipped: python3 missing?)"
 python3 "$ROOT/scripts/summarize.py" "$RESULTS" | tee "$RESULTS/summary.md"
+python3 "$ROOT/scripts/results_page.py" "$RESULTS"   # results/README.md: plain-words page with charts
