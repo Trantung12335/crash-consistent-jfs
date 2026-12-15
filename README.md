@@ -7,7 +7,7 @@ write-ahead journal, a deterministic crash injector that stops the program befor
 numbered block write, an independent integrity checker (`fsck`), and a model (the *oracle*)
 that says exactly which state recovery must produce.
 
-**Team:** [Name 1] · [Name 2] · [Name 3] · [Name 4] · [Name 5]
+**Team:** Tran Phuong Tung · Ta Ngoc Lan · Vo Hieu Nhan · Ton Trung Son · Tran Huu Duy Hoang
 
 ## Main results
 
